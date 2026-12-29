@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+:root {
+  --background: #f4efe6;
+  --foreground: #1d2a24;
+  --card: #fffaf3;
+  --ink: #1d2a24;
+  --muted: #5d6b63;
+  --line: #d9cfc0;
+  --accent: #2f6b4f;
+  --accent-dark: #234f3b;
+  --warn: #9a4b2f;
+  --badge: #e7f2ea;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: radial-gradient(circle at top left, #efe4d2 0, transparent 32%), var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Georgia, serif;
+}
+
+a {
+  color: inherit;
+}

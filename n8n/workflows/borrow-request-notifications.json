@@ -1,0 +1,159 @@
+{
+  "id": "LendLoopBorrowNotify",
+  "name": "LendLoop – Borrow Request Notifications",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-borrow-request",
+        "responseMode": "lastNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook",
+      "name": "Borrow Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "lendloop-borrow-request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nfunction timingSafeEqual(left, right) {\n  const max = Math.max(left.length, right.length);\n  let mismatch = left.length === right.length ? 0 : 1;\n  for (let i = 0; i < max; i += 1) {\n    mismatch |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);\n  }\n  return mismatch === 0;\n}\n\nconst secret = $env.CONVEX_TO_N8N_SECRET;\nif (!secret) {\n  throw new Error('CONVEX_TO_N8N_SECRET is not set');\n}\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst timestamp = String(headers['x-lendloop-timestamp'] || '');\nconst signature = String(headers['x-lendloop-signature'] || '').toLowerCase();\n\nlet rawBody = '';\nif (item.binary?.data?.data) {\n  rawBody = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n} else if (typeof item.json.body === 'string') {\n  rawBody = item.json.body;\n} else {\n  rawBody = JSON.stringify(item.json.body ?? item.json);\n}\n\nif (!/^\\d{10,16}$/.test(timestamp) || Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1000) {\n  throw new Error('Webhook timestamp missing or outside the 5 minute replay window');\n}\n\nconst path = $env.N8N_WEBHOOK_PATH || '/webhook/lendloop-borrow-request';\nconst canonical = `${timestamp}.POST.${path}.${rawBody}`;\nconst expected = crypto.createHmac('sha256', secret).update(canonical).digest('hex');\nif (!timingSafeEqual(expected, signature)) {\n  throw new Error('Invalid webhook signature');\n}\n\nconst payload = JSON.parse(rawBody);\nreturn [{ json: { payload, rawBody } }];"
+      },
+      "id": "verify",
+      "name": "Verify HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.payload;\nconst notification = {\n  event: payload.event,\n  loanId: payload.loanId,\n  toolName: payload.toolName,\n  status: payload.status,\n  startDate: payload.startDate,\n  endDate: payload.endDate,\n};\nconst target = $env.NOTIFICATION_WEBHOOK_URL || '';\nconsole.log('LendLoop notification', notification);\nreturn [{ json: { payload, notification, target, useMock: !target } }];"
+      },
+      "id": "build-notification",
+      "name": "Build Minimal Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.useMock }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-mock",
+      "name": "Use Mock Notification?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const notification = $input.first().json.notification;\nconsole.log('Mock notification delivered', notification);\nreturn [{ json: { ...$input.first().json, deliveryStatus: 'logged' } }];"
+      },
+      "id": "mock-notify",
+      "name": "Log Mock Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, -120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.target }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notification) }}",
+        "options": { "timeout": 10000 }
+      },
+      "id": "http-notify",
+      "name": "Send Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 120],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.N8N_TO_CONVEX_SECRET;\nif (!secret) {\n  throw new Error('N8N_TO_CONVEX_SECRET is not set');\n}\nconst source = $('Build Minimal Notification').first().json;\nconst payload = source.payload;\nconst deliveryStatus = $input.first().json.deliveryStatus || 'sent';\nconst body = JSON.stringify({\n  loanId: payload.loanId,\n  kind: 'notification',\n  status: deliveryStatus === 'logged' ? 'logged' : 'sent',\n  message: `Notification ${payload.status} for ${payload.toolName}`,\n  idempotencyKey: payload.idempotencyKey,\n});\nconst timestamp = Date.now().toString();\nconst path = '/lendloop/automation-events';\nconst canonical = `${timestamp}.POST.${path}.${body}`;\nconst signature = crypto.createHmac('sha256', secret).update(canonical).digest('hex');\nreturn [{ json: { body, timestamp, signature, url: `${$env.CONVEX_SITE_URL}${path}` } }];"
+      },
+      "id": "sign-writeback",
+      "name": "Sign Convex Write-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" },
+            { "name": "x-lendloop-timestamp", "value": "={{ $json.timestamp }}" },
+            { "name": "x-lendloop-signature", "value": "={{ $json.signature }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": { "timeout": 10000 }
+      },
+      "id": "writeback",
+      "name": "Record Event in Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 0],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Borrow Request Webhook": {
+      "main": [[{ "node": "Verify HMAC", "type": "main", "index": 0 }]]
+    },
+    "Verify HMAC": {
+      "main": [[{ "node": "Build Minimal Notification", "type": "main", "index": 0 }]]
+    },
+    "Build Minimal Notification": {
+      "main": [[{ "node": "Use Mock Notification?", "type": "main", "index": 0 }]]
+    },
+    "Use Mock Notification?": {
+      "main": [
+        [{ "node": "Log Mock Notification", "type": "main", "index": 0 }],
+        [{ "node": "Send Notification", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log Mock Notification": {
+      "main": [[{ "node": "Sign Convex Write-back", "type": "main", "index": 0 }]]
+    },
+    "Send Notification": {
+      "main": [[{ "node": "Sign Convex Write-back", "type": "main", "index": 0 }]]
+    },
+    "Sign Convex Write-back": {
+      "main": [[{ "node": "Record Event in Convex", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LendLoopErrorHandler"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
