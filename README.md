@@ -27,11 +27,13 @@ Web code lives under `src/features/<feature>/` with domain, application, infrast
 1. Copy `.env.example` to `.env.local` and fill in Clerk and Convex values.
 2. Install dependencies: `npm install`
 3. Start Convex: `npx convex dev`
-4. Set the Clerk issuer on the Convex deployment:
+4. Optional: seed demo data (safe to re-run): `npx convex run seed:seedDemoData`
+   This populates sample tools, a Trusted Lender, and an overdue loan for testing the n8n daily overdue reminders workflow.
+5. Set the Clerk issuer on the Convex deployment:
    `npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-clerk-frontend-api>`
-5. Start the web app: `npm run dev`
-6. Copy `n8n/.env.example` to `n8n/.env`, set secrets, then run `docker compose -f n8n/docker-compose.yml --env-file n8n/.env up -d`
-7. Import the JSON workflows from `n8n/workflows/` and activate them.
+6. Start the web app: `npm run dev`
+7. Copy `n8n/.env.example` to `n8n/.env`, set secrets, then run `docker compose -f n8n/docker-compose.yml --env-file n8n/.env up -d`
+8. Import the JSON workflows from `n8n/workflows/` and activate them.
 
 Promote an admin after that user has signed in once:
 
