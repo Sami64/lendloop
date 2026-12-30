@@ -31,8 +31,8 @@ export class QueryErrorBoundary extends Component<
   public render(): ReactNode {
     if (this.state.message !== null) {
       return (
-        <main className="mx-auto w-full max-w-5xl px-4 py-10">
-          <p className="rounded-2xl border border-[var(--warn)] bg-[#f8ebe4] p-4 text-sm text-[var(--warn)]">
+        <main className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-16">
+          <p className="rounded-2xl border border-[var(--warn)] bg-[var(--warn-wash)] p-4 text-sm text-[var(--warn)]">
             {this.state.message}
           </p>
         </main>

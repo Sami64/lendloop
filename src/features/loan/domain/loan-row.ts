@@ -4,6 +4,7 @@ import type { LoanStatus } from './loan-status';
 
 export type LoanRow = {
   readonly _id: Id<'loans'>;
+  readonly toolId: Id<'tools'>;
   readonly toolName: string;
   readonly category: string;
   readonly startDate: string;

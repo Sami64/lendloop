@@ -5,10 +5,12 @@ export default function HomePage() {
   return (
     <>
       <SiteHeader />
-      <PublicToolBoard
-        convexConfigured={isConvexConfigured()}
-        clerkConfigured={isClerkConfigured()}
-      />
+      <main className="w-full max-w-full overflow-x-hidden">
+        <PublicToolBoard
+          convexConfigured={isConvexConfigured()}
+          clerkConfigured={isClerkConfigured()}
+        />
+      </main>
     </>
   );
 }
