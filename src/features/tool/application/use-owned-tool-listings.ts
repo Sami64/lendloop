@@ -51,6 +51,11 @@ export function useOwnedToolListings() {
     setForm(listing);
   }
 
+  function cancelEditing(): void {
+    setEditingId(null);
+    setForm(emptyListing);
+  }
+
   async function deleteListing(toolId: Id<'tools'>): Promise<void> {
     await removeTool({ toolId });
   }
@@ -62,6 +67,7 @@ export function useOwnedToolListings() {
     setForm,
     saveListing,
     startEditing,
+    cancelEditing,
     deleteListing,
   };
 }

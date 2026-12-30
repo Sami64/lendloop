@@ -1,31 +1,71 @@
 @import 'tailwindcss';
 
 :root {
-  --background: #f4efe6;
-  --foreground: #1d2a24;
-  --card: #fffaf3;
-  --ink: #1d2a24;
-  --muted: #5d6b63;
-  --line: #d9cfc0;
-  --accent: #2f6b4f;
-  --accent-dark: #234f3b;
-  --warn: #9a4b2f;
-  --badge: #e7f2ea;
+  --background: #f3eee6;
+  --foreground: #1a211c;
+  --card: #fbf7f1;
+  --ink: #1a211c;
+  --muted: #5c675f;
+  --line: #d8cfc2;
+  --accent: #1f4d38;
+  --accent-dark: #163828;
+  --warn: #8f3d28;
+  --badge: #e4efe7;
+  --warn-wash: #f6e7df;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-outfit);
   --font-mono: var(--font-geist-mono);
 }
 
+html,
 body {
-  background: radial-gradient(circle at top left, #efe4d2 0, transparent 32%), var(--background);
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% -10%, rgba(214, 184, 140, 0.38), transparent 34%),
+    radial-gradient(circle at 88% 8%, rgba(47, 107, 79, 0.12), transparent 28%), var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Georgia, serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, sans-serif;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-outfit), var(--font-geist-sans), ui-sans-serif, sans-serif;
 }
 
 a {
   color: inherit;
+}
+
+.ll-spinner {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: ll-spin 0.7s linear infinite;
+}
+
+@keyframes ll-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.7;
+  }
 }

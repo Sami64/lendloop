@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Outfit } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import {
   ClerkConvexProvider,
@@ -8,6 +8,12 @@ import {
   QueryErrorBoundary,
 } from '@/features/authentication';
 import './globals.css';
+
+const outfit = Outfit({
+  variable: '--font-outfit',
+  subsets: ['latin'],
+  display: 'swap',
+});
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -26,9 +32,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   const content = (
-    <Suspense
-      fallback={<p className="px-4 py-10 text-sm text-[var(--muted)]">Loading LendLoop…</p>}
-    >
+    <Suspense fallback={<p className="px-4 py-10 text-sm text-[var(--muted)]">Loading LendLoop</p>}>
       <ClerkConvexProvider>
         <QueryErrorBoundary>{children}</QueryErrorBoundary>
       </ClerkConvexProvider>
@@ -36,8 +40,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   );
 
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+    <html
+      lang="en"
+      className={`${outfit.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
         {isClerkConfigured() ? <ClerkProvider>{content}</ClerkProvider> : content}
       </body>
     </html>
